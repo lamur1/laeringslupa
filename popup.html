@@ -307,7 +307,7 @@
         <div class="divider"></div>
 
         <div class="section">
-          <div class="section-title">Innmeldingsfilter</div>
+          <div class="section-title">Filtrer på fullførte leksjoner</div>
           <div style="font-size:11px; color:#5f5e5a; margin-bottom:6px; line-height:1.4;">
             Vis elever med maks godkjente leksjoner (terskel og rettemodus).
           </div>
@@ -316,7 +316,7 @@
               style="width:44px; text-align:center; border:0.5px solid #d3d1c7; border-radius:4px; padding:3px 4px; font-size:12px; font-family:inherit;">
             <button id="filter-lesson-count" class="cak-filter-btn" style="flex:1; margin:0;" disabled>Filtrer</button>
           </div>
-          <button id="filter-lesson-count-clear" class="cak-clear-btn" style="display:none; margin-top:6px;">× Nullstill innmeldingsfilter</button>
+          <button id="filter-lesson-count-clear" class="cak-clear-btn" style="display:none; margin-top:6px;">× Nullstill leksjonsfilter</button>
           <div id="filter-lesson-feedback" style="font-size:11px; color:#3b6d11; margin-top:4px; min-height:14px;"></div>
         </div>
 
@@ -328,15 +328,12 @@
     <div style="display:flex; align-items:center; gap:12px;">
       <div style="flex:1;">
         <div class="section-title">Kopieringslenker</div>
-        <div style="font-size:10px; color:#b4b2a9; line-height:1.4;">Velg hvilke oppgavetyper som tas med i påminnelsen.<br>
-          <strong style="color:#888780;">NQ</strong> = kun New Quizzes.<br>
-          <strong style="color:#888780;">Unntatt NQ</strong> = innleveringer og diskusjoner.
-        </div>
+        <div style="font-size:10px; color:#b4b2a9; line-height:1.4;">Når du kopierer en elevs påminnelse (kopi-knappen som vises når du holder musa over elevens aktivitet), bestemmer dette hvilke oppgavetyper som får direktelenke med. Huk av det du vil ha med.</div>
       </div>
-      <div class="seg-ctrl" id="copy-link-mode" style="width:auto; flex-shrink:0;">
-        <button class="seg-btn active" data-val="both" style="padding:5px 10px;">Alle</button>
-        <button class="seg-btn" data-val="auto" style="padding:5px 10px;">NQ</button>
-        <button class="seg-btn" data-val="teacher" style="padding:5px 10px;">Unntatt NQ</button>
+      <div id="copy-link-types" style="flex-shrink:0; display:flex; flex-direction:column; gap:5px; font-size:11px; color:#5f5e5a;">
+        <label style="display:flex; align-items:center; gap:6px; white-space:nowrap; cursor:pointer;" title="Innleveringer og diskusjoner (ikke New Quizzes)"><input type="checkbox" data-key="oppgaver"> Oppgaver</label>
+        <label style="display:flex; align-items:center; gap:6px; white-space:nowrap; cursor:pointer;" title="New Quizzes uten essayspørsmål – rettes automatisk"><input type="checkbox" data-key="nqAuto"> NQ – selvrettende</label>
+        <label style="display:flex; align-items:center; gap:6px; white-space:nowrap; cursor:pointer;" title="New Quizzes med essayspørsmål – trenger retting av lærer"><input type="checkbox" data-key="nqTeacher"> NQ – lærersvar</label>
       </div>
     </div>
   </div>

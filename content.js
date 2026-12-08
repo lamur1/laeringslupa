@@ -25,7 +25,7 @@
     lessonThreshold: 50,
     rowHighlight: false,
     gradingMode: 'teacher',
-    copyLinkMode: 'both',
+    copyLinkTypes: { oppgaver: true, nqAuto: true, nqTeacher: true },
     showFundingBadge: false
   };
 
@@ -727,6 +727,22 @@
       assignmentTypeMap[aid] = Number(s.grader_id) < 0 ? 'auto' : 'teacher';
     });
 
+    // NQ-undertype for kopieringslenkene: 'auto' (selvrettende) vs 'teacher' (essay/lærersvar).
+    // Spørsmålstypene ligger i New Quizzes/Learnosity (bak CORS) og kan ikke leses direkte. Men en
+    // NQ med essayspørsmål gir innleveringer som venter manuell retting (pending_review) eller får
+    // karakter av et menneske (grader_id > 0); rent selvrettende NQ auto-rettes (grader_id < 0,
+    // aldri pending_review). Utledes derfor på tvers av elevenes innleveringer. NQ ingen har levert
+    // → 'teacher' (konservativt – skjuler ikke noe; i praksis har alltid noen levert, siden
+    // påminnelsen går til elever langt etter).
+    const nqKindMap = {};
+    submissions.forEach(s => {
+      const aid = String(s.assignment_id);
+      if (!nqIds.has(aid) || nqKindMap[aid] === 'teacher') return;
+      const trengerLaerer = s.workflow_state === 'pending_review' || Number(s.grader_id) > 0;
+      nqKindMap[aid] = trengerLaerer ? 'teacher' : (nqKindMap[aid] || 'auto');
+    });
+    nqIds.forEach(aid => { if (!nqKindMap[aid]) nqKindMap[aid] = 'teacher'; });
+
     Object.entries(byStudent).forEach(([sid, subs]) => {
       if (!studentData[sid]) studentData[sid] = {};
 
@@ -854,7 +870,8 @@
               id: String(asgn.id),
               name: asgn.name,
               dueAt: fristFor(asgn),
-              isNQ: assignmentTypeMap[String(asgn.id)] === 'nq'
+              isNQ: assignmentTypeMap[String(asgn.id)] === 'nq',
+              nqKind: nqKindMap[String(asgn.id)] || null
             });
           }
         });
@@ -2152,6 +2169,14 @@
       .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
 
+  // Avgjør om en manglende oppgave skal få kopieringslenke, ut fra avhukingsboksene i panelet.
+  // Kategorier: vanlig oppgave/diskusjon ('oppgaver'), selvrettende NQ ('nqAuto'), essay-NQ ('nqTeacher').
+  function inkluderKopiLenke(a) {
+    const t = cfg.copyLinkTypes || { oppgaver: true, nqAuto: true, nqTeacher: true };
+    if (a.isNQ) return a.nqKind === 'teacher' ? !!t.nqTeacher : !!t.nqAuto;
+    return !!t.oppgaver;
+  }
+
   function buildStudentCardSvg(name, lDays, sDays, delta, godkjent, totalt,
       leksjonerEtter, venterVurdering, hoppetOver, missingByMod, batData, skippedPerMod,
       deliveredPerMod, activeMods, venterPerMod, excusedPerMod, forms = {}) {
@@ -2160,7 +2185,6 @@
     const lineH  = 17;
     const font   = 'Lato, Arial, sans-serif';
     const courseId = getCourseId();
-    const linkMode = cfg.copyLinkMode || 'both';
 
     // Tekstlinjer
     const textLines = [];
@@ -2189,8 +2213,7 @@
       Object.entries(missingByMod).forEach(([modId, asgns]) => {
         const modName = moduleNameMapGlobal[modId] || `Leksjon ${modId}`;
         asgns.forEach(a => {
-          const include = linkMode==='both' ? true : linkMode==='auto' ? a.isNQ : !a.isNQ;
-          if (!include) return;
+          if (!inkluderKopiLenke(a)) return;
           const due = a.dueAt ? new Date(a.dueAt).toLocaleDateString('no-NO') : '';
           linkTextLines.push({ t: `${modName}: ${a.name}${due ? ' ('+due+')' : ''}`, col:'#5f5e5a', size:10 });
         });
@@ -2344,8 +2367,6 @@
     lines.push('');
     lines.push(`Nederst finner dere en oversikt som viser innleveringer som ikke er levert enda – de har status "Mangler" i Canvas. Det er viktig at ${fornavn} gjør en ekstra innsats nå med å jobbe med disse oppgavene/leksjonene for å komme i mål med semesteret.`);
     lines.push('');
-    lines.push('Oversikten over lærestoff og alle oppgaver er ellers samlet under «Moduler/Leksjoner» i menyen.');
-    lines.push('');
     lines.push('Jeg ønsker svar på denne meldingen slik at jeg vet at den er mottatt og lest. Hvis tiden er for knapp, kan vi gjøre avtale om andre innleveringsfrister.');
     lines.push('');
     lines.push('Ha en fin uke videre!');
@@ -2355,7 +2376,6 @@
     lines.push('Globalskolen');
 
     // ─── Lenker til manglende oppgaver ──
-    const linkMode = cfg.copyLinkMode || 'both';
     const linkLines = [];
     const linkHtmlItems = [];
     if (courseId && missingByMod && Object.keys(missingByMod).length > 0) {
@@ -2364,11 +2384,7 @@
         const modLines = [];
         const modHtml  = [];
         asgns.forEach(a => {
-          const include = linkMode === 'both'
-            ? true
-            : linkMode === 'auto'   ? a.isNQ
-            : /* unntatt NQ */        !a.isNQ;
-          if (!include) return;
+          if (!inkluderKopiLenke(a)) return;
           const url    = `${location.origin}/courses/${courseId}/assignments/${a.id}`;
           const due    = a.dueAt ? new Date(a.dueAt).toLocaleDateString('no-NO') : '';
           const dueStr = due ? ` (frist: ${due})` : '';
@@ -2383,6 +2399,13 @@
         }
       });
     }
+    // Moduler-lenke: alltid først i lenke-blokka, før direktelenkene til enkeltoppgaver,
+    // så elev/foresatte lett finner hele leksjonsoversikten (08.12.2026).
+    const modulerUrl = courseId ? `${location.origin}/courses/${courseId}/modules` : '';
+    const modulerLines = modulerUrl
+      ? ['', '📚 Gå til alle leksjoner og oppgaver (Moduler):', modulerUrl]
+      : [];
+    if (modulerLines.length) lines.push(...modulerLines);
     if (linkLines.length > 0) {
       lines.push('');
       lines.push('Innleveringsoppgaver med passert frist:');
@@ -2399,7 +2422,7 @@
     // Bygges fra lines-arrayen (samme kilde som plainText) for å sikre at
     // intro-teksten er identisk enten man limer inn i Canvas, e-post eller Office 365.
     // Lenker legges til som klikkbar <ul> fra linkHtmlItems.
-    const introLineCount = lines.length - 2 - (linkLines.length > 0 ? 2 + linkLines.length : 0);
+    const introLineCount = lines.length - 2 - modulerLines.length - (linkLines.length > 0 ? 2 + linkLines.length : 0);
     const introLines = lines.slice(0, introLineCount);
     let htmlBody = '';
     let currentPara = [];
@@ -2417,6 +2440,9 @@
       htmlBody += `<p style="font-family:sans-serif;font-size:13px;font-weight:normal;line-height:1.6;margin:0 0 10px">${currentPara.join('<br>')}</p>`;
     }
 
+    if (modulerUrl) {
+      htmlBody += `<p style="font-family:sans-serif;font-size:13px;margin:8px 0 4px"><strong>📚 <a href="${modulerUrl}">Gå til alle leksjoner og oppgaver (Moduler)</a></strong></p>`;
+    }
     if (linkHtmlItems.length > 0) {
       htmlBody += `<p style="font-family:sans-serif;font-size:13px;margin:8px 0 4px"><strong>Innleveringsoppgaver med passert frist:</strong></p>`;
       htmlBody += `<ul style="font-family:sans-serif;font-size:13px;margin:0;padding-left:20px;line-height:1.7">${linkHtmlItems.join('')}</ul>`;

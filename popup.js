@@ -9,7 +9,7 @@ const DEFAULTS = {
   lessonThreshold: 50,
   rowHighlight: false,
   gradingMode: 'teacher',
-  copyLinkMode: 'both',
+  copyLinkTypes: { oppgaver: true, nqAuto: true, nqTeacher: true },
   showFundingBadge: false
 };
 
@@ -25,7 +25,7 @@ chrome.storage.sync.get(DEFAULTS, (cfg) => {
     if (el) el.value = cfg[id] ?? DEFAULTS[id];
   });
   setGradingMode(cfg.gradingMode || 'teacher');
-  setCopyLinkMode(cfg.copyLinkMode || 'both');
+  setCopyLinkTypes(cfg.copyLinkTypes || DEFAULTS.copyLinkTypes);
   updateTynnLabel();
 });
 
@@ -151,9 +151,10 @@ function setGradingMode(val) {
   });
 }
 
-function setCopyLinkMode(val) {
-  document.querySelectorAll('#copy-link-mode .seg-btn').forEach(b => {
-    b.classList.toggle('active', b.dataset.val === val);
+function setCopyLinkTypes(types) {
+  const t = types || {};
+  document.querySelectorAll('#copy-link-types input[type="checkbox"]').forEach(cb => {
+    cb.checked = !!t[cb.dataset.key];
   });
 }
 
@@ -168,12 +169,13 @@ function setSettingsEnabled(enabled) {
 }
 
 // ─── Copy-link-mode segmentknapper ────────────────────────────────────────
-document.getElementById('copy-link-mode').addEventListener('click', (e) => {
-  const btn = e.target.closest('.seg-btn');
-  if (!btn) return;
-  const val = btn.dataset.val;
-  setCopyLinkMode(val);
-  save({ copyLinkMode: val });
+document.getElementById('copy-link-types').addEventListener('change', (e) => {
+  if (!e.target.closest('input[type="checkbox"]')) return;
+  const types = {};
+  document.querySelectorAll('#copy-link-types input[type="checkbox"]').forEach(cb => {
+    types[cb.dataset.key] = cb.checked;
+  });
+  save({ copyLinkTypes: types });
 });
 
 // ─── Fargekategori-filtrering ──────────────────────────────────────────────
