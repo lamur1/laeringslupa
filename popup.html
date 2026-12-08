@@ -232,10 +232,10 @@
         <div class="section">
           <div class="section-title">Godkjenningsgrunnlag</div>
           <div style="font-size:11px; color:#5f5e5a; margin-bottom:2px;">Hva teller som godkjent leksjon?</div>
-          <div class="seg-ctrl" id="grading-mode">
-            <button class="seg-btn active" data-val="both">Alle</button>
-            <button class="seg-btn" data-val="auto">NQ</button>
-            <button class="seg-btn" data-val="teacher">Unntatt NQ</button>
+          <div id="grading-types" style="display:flex; flex-direction:column; gap:5px; font-size:11px; color:#5f5e5a; margin-top:4px;">
+            <label style="display:flex; align-items:center; gap:6px; cursor:pointer;" title="Innleveringer og diskusjoner (ikke New Quizzes)"><input type="checkbox" data-key="oppgaver"> Oppgaver</label>
+            <label style="display:flex; align-items:center; gap:6px; cursor:pointer;" title="New Quizzes uten essayspørsmål – rettes automatisk"><input type="checkbox" data-key="nqAuto"> NQ – selvrettende</label>
+            <label style="display:flex; align-items:center; gap:6px; cursor:pointer;" title="New Quizzes med essayspørsmål – trenger retting av lærer"><input type="checkbox" data-key="nqTeacher"> NQ – lærersvar</label>
           </div>
         </div>
 

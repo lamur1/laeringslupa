@@ -24,12 +24,22 @@
     submissionYellow: 14,
     lessonThreshold: 50,
     rowHighlight: false,
-    gradingMode: 'teacher',
+    gradingTypes: { oppgaver: true, nqAuto: false, nqTeacher: false },
     copyLinkTypes: { oppgaver: true, nqAuto: true, nqTeacher: true },
     showFundingBadge: false
   };
 
   let cfg = { ...DEFAULTS };
+
+  // Oversetter gammelt enum-valg (both/auto/teacher) til de nye avhukingsboksene, så ingen mister
+  // innstillingen sin ved oppgradering fra segmentknapp til bokser.
+  function modusTilBokser(modus, fallback) {
+    if (modus === 'both')    return { oppgaver: true,  nqAuto: true,  nqTeacher: true  };
+    if (modus === 'auto')    return { oppgaver: false, nqAuto: true,  nqTeacher: true  };
+    if (modus === 'teacher') return { oppgaver: true,  nqAuto: false, nqTeacher: false };
+    return fallback;
+  }
+
   let studentData = {};
   let overlayEl = null;
   let tooltipEl = null;
@@ -83,8 +93,14 @@
 
   function getColW() { return cfg.showFundingBadge ? 155 : 130; }
 
-  chrome.storage.sync.get(DEFAULTS, (saved) => {
+  chrome.storage.sync.get({ ...DEFAULTS, gradingTypes: null, copyLinkTypes: null, gradingMode: null, copyLinkMode: null }, (saved) => {
     cfg = { ...DEFAULTS, ...saved };
+    // Migrering: bruk lagrede bokser hvis de finnes, ellers oversett gammel enum (bevarer oppførsel),
+    // ellers standard. (gradingTypes/copyLinkTypes hentes med null-default, så vi ser om de FAKTISK
+    // er lagret og ikke bare arver standardobjektet.)
+    cfg.gradingTypes  = saved.gradingTypes  || modusTilBokser(saved.gradingMode,  DEFAULTS.gradingTypes);
+    cfg.copyLinkTypes = saved.copyLinkTypes || modusTilBokser(saved.copyLinkMode, DEFAULTS.copyLinkTypes);
+    delete cfg.gradingMode; delete cfg.copyLinkMode;
     if (/\/gradebook/.test(location.pathname)) {
       waitForGradebook();
     } else {
@@ -743,6 +759,18 @@
     });
     nqIds.forEach(aid => { if (!nqKindMap[aid]) nqKindMap[aid] = 'teacher'; });
 
+    // Hvilke oppgavetyper teller som godkjenningsgrunnlag – samme inndeling som kopieringslenkene:
+    // Oppgaver (ikke-NQ) · NQ-selvrettende · NQ-lærersvar. Erstatter gammel gradingMode-enum, og
+    // bruker SAMME predikat for både nevner (pastDueDenom) og teller (fullfort), så de alltid er
+    // konsistente (gammel kode gatet dem ulikt for «Unntatt NQ»).
+    const gTypes = cfg.gradingTypes || { oppgaver: true, nqAuto: false, nqTeacher: false };
+    const tellerSomGrunnlag = (aid) => {
+      if (assignmentTypeMap[aid] === 'nq') {
+        return nqKindMap[aid] === 'teacher' ? !!gTypes.nqTeacher : !!gTypes.nqAuto;
+      }
+      return !!gTypes.oppgaver; // ikke-NQ: innleveringer og diskusjoner
+    };
+
     Object.entries(byStudent).forEach(([sid, subs]) => {
       if (!studentData[sid]) studentData[sid] = {};
 
@@ -804,11 +832,7 @@
 
           if (due <= now) {
             lessons[modId].pastDue++;
-            const aType = assignmentTypeMap[String(asgn.id)];
-            const modeRelevant = cfg.gradingMode === 'both'   ? true
-                               : cfg.gradingMode === 'auto'   ? aType === 'nq'
-                               :                                aType === 'teacher';
-            if (modeRelevant) lessons[modId].pastDueDenom++;
+            if (tellerSomGrunnlag(String(asgn.id))) lessons[modId].pastDueDenom++;
           }
 
           // Mangler-sjekk: sub.missing overstyrer alltid — også ved levering.
@@ -846,13 +870,9 @@
             // NQ er fullført når den er levert (isDelivered) — auto-retting eller essay,
             // lærer underkjenner ved å sette «Mangler» manuelt.
             // Ikke-NQ (innleveringer, diskusjoner) er fullført når lærer har vurdert (isGraded).
-            // gradingMode filtrerer hvilke oppgavetyper som teller, ikke hva som er fullført.
+            // Avhukingsboksene (gradingTypes/tellerSomGrunnlag) filtrerer hvilke oppgavetyper som teller, ikke hva som er fullført.
             const isNQ = assignmentTypeMap[String(asgn.id)] === 'nq';
-            const isFullfort = (
-              cfg.gradingMode === 'both' ? (isNQ ? isDelivered : isGraded) :
-              cfg.gradingMode === 'auto' ? (isNQ && isDelivered) :
-              /* unntatt NQ */             (!isNQ && isGraded)
-            );
+            const isFullfort = tellerSomGrunnlag(String(asgn.id)) && (isNQ ? isDelivered : isGraded);
             if (isFullfort) lessons[modId].fullfort++;
             if (isFullfort && due <= now) lessons[modId].fullfortPastDue++;
             // Venter vurdering: pending_review alltid; 'submitted' berre utan karakter
@@ -2363,17 +2383,13 @@
     lines.push('');
     lines.push(`Hei, ${fornavn} og foresatte,`);
     lines.push('');
-    lines.push('Håper dere har det bra.');
+    lines.push(`Nederst finner dere en oversikt over oppgaver som fortsatt har status «Mangler» i Canvas. Det er fint om ${fornavn} kan prioritere disse nå, slik at semesteret avsluttes på en god måte.`);
     lines.push('');
-    lines.push(`Nederst finner dere en oversikt som viser innleveringer som ikke er levert enda – de har status "Mangler" i Canvas. Det er viktig at ${fornavn} gjør en ekstra innsats nå med å jobbe med disse oppgavene/leksjonene for å komme i mål med semesteret.`);
-    lines.push('');
-    lines.push('Jeg ønsker svar på denne meldingen slik at jeg vet at den er mottatt og lest. Hvis tiden er for knapp, kan vi gjøre avtale om andre innleveringsfrister.');
+    lines.push('Svar gjerne på meldingen, så vet jeg at den er mottatt. Ta kontakt dersom det er behov for å avtale nye frister.');
     lines.push('');
     lines.push('Ha en fin uke videre!');
     lines.push('');
     lines.push('Med vennlig hilsen');
-    lines.push('');
-    lines.push('Globalskolen');
 
     // ─── Lenker til manglende oppgaver ──
     const linkLines = [];

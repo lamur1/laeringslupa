@@ -8,14 +8,14 @@ const DEFAULTS = {
   submissionYellow: 14,
   lessonThreshold: 50,
   rowHighlight: false,
-  gradingMode: 'teacher',
+  gradingTypes: { oppgaver: true, nqAuto: false, nqTeacher: false },
   copyLinkTypes: { oppgaver: true, nqAuto: true, nqTeacher: true },
   showFundingBadge: false
 };
 
 const ids = ['loginGreen', 'loginYellow', 'submissionGreen', 'submissionYellow', 'lessonThreshold'];
 
-chrome.storage.sync.get(DEFAULTS, (cfg) => {
+chrome.storage.sync.get({ ...DEFAULTS, gradingTypes: null, copyLinkTypes: null, gradingMode: null, copyLinkMode: null }, (cfg) => {
   document.getElementById('toggle-visible').checked        = cfg.visible !== false;
   document.getElementById('toggle-highlight').checked      = cfg.rowHighlight !== false;
   document.getElementById('toggle-funding-badge').checked  = cfg.showFundingBadge === true;
@@ -24,8 +24,8 @@ chrome.storage.sync.get(DEFAULTS, (cfg) => {
     const el = document.getElementById(id);
     if (el) el.value = cfg[id] ?? DEFAULTS[id];
   });
-  setGradingMode(cfg.gradingMode || 'teacher');
-  setCopyLinkTypes(cfg.copyLinkTypes || DEFAULTS.copyLinkTypes);
+  setGradingTypes(cfg.gradingTypes  || modusTilBokser(cfg.gradingMode,  DEFAULTS.gradingTypes));
+  setCopyLinkTypes(cfg.copyLinkTypes || modusTilBokser(cfg.copyLinkMode, DEFAULTS.copyLinkTypes));
   updateTynnLabel();
 });
 
@@ -137,18 +137,28 @@ ids.forEach((id) => {
   });
 });
 
-document.getElementById('grading-mode').addEventListener('click', (e) => {
-  const btn = e.target.closest('.seg-btn');
-  if (!btn) return;
-  const val = btn.dataset.val;
-  setGradingMode(val);
-  save({ gradingMode: val });
+document.getElementById('grading-types').addEventListener('change', (e) => {
+  if (!e.target.closest('input[type="checkbox"]')) return;
+  const types = {};
+  document.querySelectorAll('#grading-types input[type="checkbox"]').forEach(cb => {
+    types[cb.dataset.key] = cb.checked;
+  });
+  save({ gradingTypes: types });
 });
 
-function setGradingMode(val) {
-  document.querySelectorAll('#grading-mode .seg-btn').forEach(b => {
-    b.classList.toggle('active', b.dataset.val === val);
+function setGradingTypes(types) {
+  const t = types || {};
+  document.querySelectorAll('#grading-types input[type="checkbox"]').forEach(cb => {
+    cb.checked = !!t[cb.dataset.key];
   });
+}
+
+// Oversetter gammelt enum-valg (both/auto/teacher) til de nye avhukingsboksene (migrering).
+function modusTilBokser(modus, fallback) {
+  if (modus === 'both')    return { oppgaver: true,  nqAuto: true,  nqTeacher: true  };
+  if (modus === 'auto')    return { oppgaver: false, nqAuto: true,  nqTeacher: true  };
+  if (modus === 'teacher') return { oppgaver: true,  nqAuto: false, nqTeacher: false };
+  return fallback;
 }
 
 function setCopyLinkTypes(types) {
