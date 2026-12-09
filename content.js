@@ -870,18 +870,13 @@
             (excusedFormsPerMod[modId] || (excusedFormsPerMod[modId] = [])).push(sporForm(asgn.name));
           } else if (isDelivered) {
             lessons[modId].delivered++;
-            const isGraded = !!(
-              sub.workflow_state === 'graded' ||
-              sub.workflow_state === 'complete' ||
-              sub.graded_at
-            );
-            // NQ-basert godkjenningslogikk:
-            // NQ er fullført når den er levert (isDelivered) — auto-retting eller essay,
-            // lærer underkjenner ved å sette «Mangler» manuelt.
-            // Ikke-NQ (innleveringer, diskusjoner) er fullført når lærer har vurdert (isGraded).
-            // Avhukingsboksene (gradingTypes/tellerSomGrunnlag) filtrerer hvilke oppgavetyper som teller, ikke hva som er fullført.
-            const isNQ = assignmentTypeMap[String(asgn.id)] === 'nq';
-            const isFullfort = tellerSomGrunnlag(String(asgn.id)) && (isNQ ? isDelivered : isGraded);
+            // Fullført-regel A (9.12.2026): LEVERT = fullført for alle oppgavetyper. Skolen har milde
+            // «bestått»-krav — en levering er jevngod med godkjent, helt til læreren eventuelt setter
+            // «Mangler» på nytt (da faller den ut av «levert» og dukker opp igjen som prikk under streken).
+            // Vi er alt i isDelivered-grenen, så det holder å sjekke at typen teller (tellerSomGrunnlag).
+            // Selvrettende/essay-skillet (nqKindMap) brukes fortsatt til kopieringslenker og venter-prikker,
+            // men styrer IKKE lenger «fullført».
+            const isFullfort = tellerSomGrunnlag(String(asgn.id));
             if (isFullfort) lessons[modId].fullfort++;
             if (isFullfort && due <= now) lessons[modId].fullfortPastDue++;
             // Venter vurdering: pending_review alltid; 'submitted' berre utan karakter
