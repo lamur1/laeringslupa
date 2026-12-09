@@ -751,10 +751,19 @@
     // → 'teacher' (konservativt – skjuler ikke noe; i praksis har alltid noen levert, siden
     // påminnelsen går til elever langt etter).
     const nqKindMap = {};
+    const RETTE_FORSINKELSE_MS = 5 * 60 * 1000; // > ~5 min mellom levering og retting = menneske, ikke auto
     submissions.forEach(s => {
       const aid = String(s.assignment_id);
       if (!nqIds.has(aid) || nqKindMap[aid] === 'teacher') return;
-      const trengerLaerer = s.workflow_state === 'pending_review' || Number(s.grader_id) > 0;
+      // «Lærersvar» (essay) hvis innleveringa venter manuell retting, ELLER er menneske-rettet.
+      // Menneske-retting kjennes på: positiv grader_id (SpeedGrader), ELLER at karakteren kom et
+      // stykke ETTER levering (auto-retting skjer momentant). Karakterbok-retting gir grader_id=-15
+      // (negativt), så grader_id alene fanger den ikke – derfor tidsgapet. Verifisert i 601 (des. 2026):
+      // essay-NQ rettet i karakterboken hadde grader_id=-15 og timer/dager mellom levering og retting.
+      const gap = (s.graded_at && s.submitted_at) ? (new Date(s.graded_at) - new Date(s.submitted_at)) : 0;
+      const trengerLaerer = s.workflow_state === 'pending_review'
+        || Number(s.grader_id) > 0
+        || gap > RETTE_FORSINKELSE_MS;
       nqKindMap[aid] = trengerLaerer ? 'teacher' : (nqKindMap[aid] || 'auto');
     });
     nqIds.forEach(aid => { if (!nqKindMap[aid]) nqKindMap[aid] = 'teacher'; });
