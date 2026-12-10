@@ -62,6 +62,10 @@
   let currentHoverSid = null;
   let studentNames = {}; // sid -> name
   let moduleMapGlobal = {}; // modId -> [assignments] (modul-nivå for kopieringslenker)
+  // Bare de 15 FØRSTE modulene er leksjoner (L1–15 høst, 16–30 vår). Det lærerne legger NEDERST
+  // (kladd/test/duplikat – ofte upublisert, og med oppgave-elementer DELT fra en ekte leksjon, så
+  // Canvas teller samme oppgave i to moduler) skal ikke telles i mynt/fremdrift/kopieringslenker/batteri.
+  const LEKSJON_MODUL_GRENSE = 15;
   // Oppgave-id -> «Type:content_id» for modulelementet den ligger i (20.10.2026). Kobler en oppgave
   // til elevens egne, synlige modulelementer (modules?student_id=…), slik at prikkene viser det
   // eleven faktisk er tildelt – også når difftag har gjort tag-tildelingen om til navnelister.
@@ -645,7 +649,7 @@
     moduleNameMapGlobal = {};
     itemKeyByAssignment = {};
     const moduleAssignmentIds = new Set();
-    modules.forEach(mod => {
+    modules.slice(0, LEKSJON_MODUL_GRENSE).forEach(mod => {
       moduleNameMapGlobal[String(mod.id)] = mod.name;
       const modAssignments = [];
       (mod.items || []).forEach(item => {
@@ -1719,7 +1723,7 @@
     const modules  = await paginate(
       `/api/v1/courses/${courseId}/modules?include[]=items&student_id=${sid}&per_page=100`
     );
-    return modules.map(mod => {
+    return modules.slice(0, LEKSJON_MODUL_GRENSE).map(mod => {
       const viewItems = (mod.items || []).filter(i => i.completion_requirement && i.completion_requirement.type === 'must_view');
       const completed = viewItems.filter(i => i.completion_requirement.completed).length;
       // Prikke-items: krav som ikke er must_view (levering, bidrag, poeng)
