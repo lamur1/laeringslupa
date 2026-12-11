@@ -325,7 +325,7 @@
         box-sizing: border-box;
         flex-shrink: 0;
       }
-      /* Fylt sirkel = nylig innlogget → tom ring = lenge siden. Redundant koding: fyllgrad + kanttykkelse */
+      /* Fylt sirkel = nylig aktiv (innlogging el. innlevering) → tom ring = lenge siden. Redundant koding: fyllgrad + kanttykkelse */
       .cak-ring-4 { background: #639922; border: 2px solid #3b6d11; }
       .cak-ring-3 { background: conic-gradient(#639922 0deg 270deg, #dddbd3 270deg 360deg); border: 1.5px solid #b4b2a9; }
       .cak-ring-2 { background: conic-gradient(#97c459 0deg 180deg, #dddbd3 180deg 360deg); border: 1px solid #b4b2a9; }
@@ -813,6 +813,19 @@
         studentData[sid].lastSubmission = new Date(latest.submitted_at || latest.graded_at || latest.updated_at);
       }
 
+      // SIST AKTIV (B): elevens egen innlevering (submitted_at) er udiskutabel aktivitet
+      // og teller med i «Sist aktiv»-linja – IKKE graded_at/updated_at (det kan være
+      // lærer-retting). Grunn: Canvas' last_activity_at bumpes ikke av alle ruter
+      // (New Quiz-ramme, app, direktelenke fra innboks), så en elev kan levere uten at
+      // kurs-aktivitetsklokka rører seg. Vi folder submitted_at inn så linja aldri er
+      // eldre enn nyeste levering.
+      const egneLeveringer = subs.filter(s => s.submitted_at);
+      if (egneLeveringer.length) {
+        const nyeste = egneLeveringer.reduce((a, b) =>
+          new Date(a.submitted_at) > new Date(b.submitted_at) ? a : b);
+        studentData[sid].lastStudentSubmit = new Date(nyeste.submitted_at);
+      }
+
       // TILDELT ELEVEN (20.10.2026, difftag-kurs): en oppgave tildelt bare noen (tag eller
       // navneliste, only_visible_to_overrides) teller bare for elever Canvas har laget
       // innleveringsoppføring for – Canvas lager dem kun for tildelte elever. Før ble det andre
@@ -1258,7 +1271,7 @@
 
             if (sid) {
               const data      = studentData[sid] || {};
-              const loginDays = daysSince(data.lastActivity);
+              const loginDays = daysSince(sistAktivDato(data));
               const subDays   = daysSince(data.lastSubmission);
               const delta     = data.deadlineDelta;
 
@@ -1315,7 +1328,7 @@
               copyBtn.addEventListener('click', (e) => {
                 e.stopPropagation();
                 const d       = studentData[sid] || {};
-                const lDays   = daysSince(d.lastActivity);
+                const lDays   = daysSince(sistAktivDato(d));
                 const sDays   = daysSince(d.lastSubmission);
                 const name    = studentNames[sid] || '';
                 const batData = moduleCompletionCache.hasOwnProperty(sid)
@@ -1366,7 +1379,7 @@
                 currentHoverSid = sid;
                 highlightRow(sid, true);
                 const d         = studentData[sid] || {};
-                const lDays     = daysSince(d.lastActivity);
+                const lDays     = daysSince(sistAktivDato(d));
                 const sDays     = daysSince(d.lastSubmission);
 
                 // Vis umiddelbart med "laster" for batteri
@@ -1608,6 +1621,16 @@
     const d = date instanceof Date ? date : new Date(date);
     if (isNaN(d.getTime())) return null;
     return Math.floor((Date.now() - d.getTime()) / 86400000);
+  }
+
+  // «Sist aktiv» (B): nyeste av kurs-aktivitet (last_activity_at) og elevens egen
+  // innlevering (submitted_at). Før Fase 2 er lastStudentSubmit ikke satt ennå – da
+  // faller vi tilbake til lastActivity alene.
+  function sistAktivDato(d) {
+    if (!d) return null;
+    const a = d.lastActivity, s = d.lastStudentSubmit;
+    if (a && s) return a > s ? a : s;
+    return a || s || null;
   }
 
   function ringClass(days) {
@@ -2028,8 +2051,8 @@
 
   function buildTooltip(loginDays, subDays, delta, count, godkjent, venterVurdering, totalt, leksjonerEtter, batteryModules, hoppetOver, skippedPerMod, deliveredPerMod, activeMods, venterPerMod, excusedPerMod, forms = {}) {
     const l = loginDays === null
-      ? 'Ikke innlogget ennå'
-      : `Innlogget: ${loginDays} dag${loginDays === 1 ? '' : 'er'} siden`;
+      ? 'Ingen aktivitet ennå'
+      : `Sist aktiv: ${loginDays} dag${loginDays === 1 ? '' : 'er'} siden`;
     const s = subDays === null
       ? 'Ikke levert oppgaver ennå'
       : `Innlevert: ${subDays} dag${subDays === 1 ? '' : 'er'} siden`;
@@ -2116,7 +2139,7 @@
   function priorityScore(sid) {
     const data = studentData[sid];
     if (!data) return 99999;
-    const login = daysSince(data.lastActivity);
+    const login = daysSince(sistAktivDato(data));
     const sub   = daysSince(data.lastSubmission);
     const delta = data.deadlineDelta;
     const loginScore = (login === null ? 60 : login) * 1.0;
@@ -2170,7 +2193,7 @@
   async function downloadStudentCard(sid) {
     const d      = studentData[sid] || {};
     const name   = studentNames[sid] || 'Ukjent elev';
-    const lDays  = daysSince(d.lastActivity);
+    const lDays  = daysSince(sistAktivDato(d));
     const sDays  = daysSince(d.lastSubmission);
     const batData = moduleCompletionCache.hasOwnProperty(sid) ? moduleCompletionCache[sid] : null;
 
@@ -2216,7 +2239,7 @@
 
     // Tekstlinjer
     const textLines = [];
-    textLines.push({ t: lDays === null ? 'Ikke innlogget ennå' : `Innlogget: ${lDays} dag${lDays===1?'':'er'} siden`, col:'#5f5e5a' });
+    textLines.push({ t: lDays === null ? 'Ingen aktivitet ennå' : `Sist aktiv: ${lDays} dag${lDays===1?'':'er'} siden`, col:'#5f5e5a' });
     textLines.push({ t: sDays === null ? 'Ikke levert oppgaver ennå' : `Innlevert: ${sDays} dag${sDays===1?'':'er'} siden`, col:'#5f5e5a' });
 
     if (delta === undefined && !totalt) {
