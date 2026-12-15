@@ -2483,7 +2483,7 @@
     // så elev/foresatte lett finner hele leksjonsoversikten (08.12.2026).
     const modulerUrl = courseId ? `${location.origin}/courses/${courseId}/modules` : '';
     const modulerLines = modulerUrl
-      ? ['', '📚 Gå til alle leksjoner og oppgaver (Moduler):', modulerUrl]
+      ? ['', '📚 Lenke til leksjonsoversikten (Moduler) – med alt lærestoffet og alle oppgavene:', modulerUrl]
       : [];
     // Skillestrek: markerer at brevet er slutt og at det under er praktiske
     // referanselenker. Kun når det finnes en lenkeseksjon å skille ut.
@@ -2529,7 +2529,7 @@
       htmlBody += `<hr style="border:none;border-top:1px solid #d0cdc4;margin:14px 0">`;
     }
     if (modulerUrl) {
-      htmlBody += `<p style="font-family:sans-serif;font-size:13px;margin:8px 0 4px"><strong>📚 <a href="${modulerUrl}">Gå til alle leksjoner og oppgaver (Moduler)</a></strong></p>`;
+      htmlBody += `<p style="font-family:sans-serif;font-size:13px;margin:8px 0 4px"><strong>📚 <a href="${modulerUrl}">Leksjonsoversikten (Moduler)</a></strong> – med alt lærestoffet og alle oppgavene</p>`;
     }
     if (linkHtmlItems.length > 0) {
       htmlBody += `<p style="font-family:sans-serif;font-size:13px;margin:8px 0 4px"><strong>Innleveringsoppgaver med passert frist:</strong></p>`;
