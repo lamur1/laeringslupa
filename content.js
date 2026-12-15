@@ -475,10 +475,17 @@
     const tipH  = tooltipEl.offsetHeight;
     const tipW  = tooltipEl.offsetWidth;
     const above = e.clientY - tipH - 8;
-    const top   = above >= 0 ? above : e.clientY + 20;
-    const left  = (e.clientX + 14 + tipW > window.innerWidth)
+    let top     = above >= 0 ? above : e.clientY + 20;
+    // Klem innenfor viewporten. Et høyt kort nær skjermbunnen fikk «above < 0»,
+    // falt til «under markøren» og gikk da under skjermkanten (elev 3-feilen).
+    // position: fixed → clientY/clientX er viewport-koordinater, så dette holder.
+    const maxTop = window.innerHeight - tipH - 8;
+    if (top > maxTop) top = maxTop;
+    if (top < 8) top = 8;
+    let left = (e.clientX + 14 + tipW > window.innerWidth)
       ? e.clientX - tipW - 14
       : e.clientX + 14;
+    if (left < 4) left = 4;
     tooltipEl.style.left = left + 'px';
     tooltipEl.style.top  = top  + 'px';
   }
@@ -2414,13 +2421,23 @@
     lines.push('');
     lines.push(`Hei, ${fornavn} og foresatte,`);
     lines.push('');
-    lines.push(`Nederst finner dere en oversikt over oppgaver som fortsatt har status «Mangler» i Canvas. Det er fint om ${fornavn} kan prioritere disse nå, slik at semesteret avsluttes på en god måte.`);
+    lines.push(`Nederst finner dere en oversikt som viser oppgaver med status «Mangler» i Canvas. Det er fint om ${fornavn} kan prioritere disse nå, slik at semesteret avsluttes på en god måte.`);
     lines.push('');
-    lines.push('Svar gjerne på meldingen, så vet jeg at den er mottatt. Ta kontakt dersom det er behov for å avtale nye frister.');
+    lines.push('Svar gjerne på denne meldingen om når innleveringene kommer, så vet jeg at den er mottatt.');
     lines.push('');
     lines.push('Ha en fin uke videre!');
     lines.push('');
     lines.push('Med vennlig hilsen');
+    // Lærernavn: den innloggede brukeren (læreren som kopierer). Ikke elevdata,
+    // og går ingen steder eksternt – læreren sender meldingen selv.
+    const laerer = (window.ENV && ENV.current_user &&
+      (ENV.current_user.display_name || ENV.current_user.short_name)) || '';
+    if (laerer) lines.push(laerer);
+
+    // Snapshot av introteksten (brev + signatur) FØR lenke-seksjonen bygges på.
+    // HTML-intro bygges fra denne, så skillestrek og lenker ikke havner i
+    // intro-paragrafene (erstatter den skjøre introLineCount-aritmetikken).
+    const introLines = lines.slice();
 
     // ─── Lenker til manglende oppgaver ──
     const linkLines = [];
@@ -2452,6 +2469,13 @@
     const modulerLines = modulerUrl
       ? ['', '📚 Gå til alle leksjoner og oppgaver (Moduler):', modulerUrl]
       : [];
+    // Skillestrek: markerer at brevet er slutt og at det under er praktiske
+    // referanselenker. Kun når det finnes en lenkeseksjon å skille ut.
+    const harLenkeseksjon = modulerLines.length > 0 || linkLines.length > 0;
+    if (harLenkeseksjon) {
+      lines.push('');
+      lines.push('────────────────────');
+    }
     if (modulerLines.length) lines.push(...modulerLines);
     if (linkLines.length > 0) {
       lines.push('');
@@ -2469,8 +2493,6 @@
     // Bygges fra lines-arrayen (samme kilde som plainText) for å sikre at
     // intro-teksten er identisk enten man limer inn i Canvas, e-post eller Office 365.
     // Lenker legges til som klikkbar <ul> fra linkHtmlItems.
-    const introLineCount = lines.length - 2 - modulerLines.length - (linkLines.length > 0 ? 2 + linkLines.length : 0);
-    const introLines = lines.slice(0, introLineCount);
     let htmlBody = '';
     let currentPara = [];
     for (const line of introLines) {
@@ -2487,6 +2509,9 @@
       htmlBody += `<p style="font-family:sans-serif;font-size:13px;font-weight:normal;line-height:1.6;margin:0 0 10px">${currentPara.join('<br>')}</p>`;
     }
 
+    if (harLenkeseksjon) {
+      htmlBody += `<hr style="border:none;border-top:1px solid #d0cdc4;margin:14px 0">`;
+    }
     if (modulerUrl) {
       htmlBody += `<p style="font-family:sans-serif;font-size:13px;margin:8px 0 4px"><strong>📚 <a href="${modulerUrl}">Gå til alle leksjoner og oppgaver (Moduler)</a></strong></p>`;
     }
