@@ -205,8 +205,10 @@
   // Grøn/grå «mynt» med talet fullførte leksjonar; grøn hake frå 12. Delt mellom
   // aktivitetscella og hover-teksten (same injiserte CSS gjeld begge stader).
   function fundingCoinHtml(badge) {
-    const chk = badge.naadd ? '<span class="cak-coin-chk">✓</span>' : '';
-    return `<span class="cak-coin ${badge.naadd ? 'cak-coin-naadd' : 'cak-coin-under'}">${badge.antall}${chk}</span>`;
+    const kjerne = `<span class="cak-coin ${badge.naadd ? 'cak-coin-naadd' : 'cak-coin-under'}">${badge.antall}</span>`;
+    // Nådd (12–15): pakk den grønne kjernen i gullring-wrapperen = lærer-medaljen.
+    // Under 12: bare den lyse kjernen (på vei, ikke innløst ennå).
+    return badge.naadd ? `<span class="cak-coin-wrap">${kjerne}</span>` : kjerne;
   }
 
   // ─── Les modulcache frå persistent lagring ───────────────────────────────
@@ -424,12 +426,19 @@
         color: #2c2c2a; /* mørkt tall for god kontrast på lys mynt */
         box-shadow: 0 1px 2px rgba(0,0,0,.18), inset 0 1px 1px rgba(255,255,255,.6);
       }
-      .cak-coin-chk {
-        position: absolute; top: -2px; right: -2px;
-        width: 11px; height: 11px; border-radius: 50%;
-        background: #fff; color: #2e7d32; font-size: 8px; font-weight: 900;
-        display: flex; align-items: center; justify-content: center;
-        box-shadow: 0 0 0 1px #2e7d32;
+      /* Medalje-ring for 12–15 («penger i kassen»): metallisk gull via conic-
+         gradient (lyset spiller rundt kanten). Grønn kjerne sitter inni ringen
+         med en tynn hvit skille-ring. Tallet står helt fritt – ingen hake. */
+      .cak-coin-wrap {
+        flex-shrink: 0; box-sizing: border-box;
+        display: inline-flex; align-items: center; justify-content: center;
+        width: 28px; height: 28px; border-radius: 50%;
+        background: conic-gradient(#8a6a12, #ffe9a8, #d4a62a, #9e7b16, #fff2c4, #c9992a, #8a6a12);
+        box-shadow: 0 1px 2px rgba(0,0,0,.3);
+        pointer-events: none;
+      }
+      .cak-coin-wrap .cak-coin {
+        box-shadow: 0 0 0 1px #fff, inset 0 1px 1px rgba(255,255,255,.4);
       }
       .cak-view-bar-wrap {
         position: absolute;
