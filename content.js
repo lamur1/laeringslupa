@@ -199,16 +199,15 @@
 
   function getFundingBadge(godkjent) {
     if (!fundingBadgeActive() || !godkjent) return null; // 0/undefined → inga mynt
-    return { antall: godkjent, naadd: godkjent >= 12 }; // grøn hake frå 12, elles dempa grå
+    return { antall: godkjent, naadd: godkjent >= 12 }; // gullmynt frå 12, elles dempa lys brikke
   }
 
-  // Grøn/grå «mynt» med talet fullførte leksjonar; grøn hake frå 12. Delt mellom
-  // aktivitetscella og hover-teksten (same injiserte CSS gjeld begge stader).
+  // «Mynt» med talet fullførte leksjonar: lys nøytral brikke under 12, gullmynt
+  // frå 12 (statsstøtte-terskel). Delt mellom aktivitetscella og hover-teksten
+  // (same injiserte CSS gjeld begge stader).
   function fundingCoinHtml(badge) {
-    const kjerne = `<span class="cak-coin ${badge.naadd ? 'cak-coin-naadd' : 'cak-coin-under'}">${badge.antall}</span>`;
-    // Nådd (12–15): pakk den grønne kjernen i gullring-wrapperen = lærer-medaljen.
-    // Under 12: bare den lyse kjernen (på vei, ikke innløst ennå).
-    return badge.naadd ? `<span class="cak-coin-wrap">${kjerne}</span>` : kjerne;
+    // 12–15: gullmynt (cak-coin-naadd). Under 12: lys nøytral brikke.
+    return `<span class="cak-coin ${badge.naadd ? 'cak-coin-naadd' : 'cak-coin-under'}">${badge.antall}</span>`;
   }
 
   // ─── Les modulcache frå persistent lagring ───────────────────────────────
@@ -417,28 +416,19 @@
         color: #fff; font-weight: 800; font-size: 11px; line-height: 1;
         position: relative; pointer-events: none;
       }
+      /* 12–15: mynten BLIR en gullmynt = «penger i kassen» (skolen kan søke
+         statsstøtte for elever med ≥12 leverte leksjoner). Flatt, preget gull
+         med mørkt bronse-tall – roligere enn grønt-på-grønt når mange kvalifiserer. */
       .cak-coin-naadd {
-        background: radial-gradient(circle at 35% 30%, #7ed07e, #2e7d32);
-        box-shadow: 0 1px 2px rgba(0,0,0,.25), inset 0 1px 1px rgba(255,255,255,.4);
+        width: 24px; height: 24px;
+        background: linear-gradient(#f0cd73, #d4a62a);
+        color: #5a4410;
+        box-shadow: inset 0 1px 1px rgba(255,255,255,.55), 0 0 0 1px #b4871a, 0 1px 2px rgba(0,0,0,.2);
       }
       .cak-coin-under {
         background: radial-gradient(circle at 35% 30%, #f5f3ec, #d3d1c7);
         color: #2c2c2a; /* mørkt tall for god kontrast på lys mynt */
         box-shadow: 0 1px 2px rgba(0,0,0,.18), inset 0 1px 1px rgba(255,255,255,.6);
-      }
-      /* Medalje-ring for 12–15 («penger i kassen»): metallisk gull via conic-
-         gradient (lyset spiller rundt kanten). Grønn kjerne sitter inni ringen
-         med en tynn hvit skille-ring. Tallet står helt fritt – ingen hake. */
-      .cak-coin-wrap {
-        flex-shrink: 0; box-sizing: border-box;
-        display: inline-flex; align-items: center; justify-content: center;
-        width: 28px; height: 28px; border-radius: 50%;
-        background: conic-gradient(#8a6a12, #ffe9a8, #d4a62a, #9e7b16, #fff2c4, #c9992a, #8a6a12);
-        box-shadow: 0 1px 2px rgba(0,0,0,.3);
-        pointer-events: none;
-      }
-      .cak-coin-wrap .cak-coin {
-        box-shadow: 0 0 0 1px #fff, inset 0 1px 1px rgba(255,255,255,.4);
       }
       .cak-view-bar-wrap {
         position: absolute;
