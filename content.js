@@ -44,6 +44,9 @@
   let overlayEl = null;
   let tooltipEl = null;
   let tooltipFontSize = null;
+  // Den innloggede brukerens navn til purre-signaturen. Hentes fra API-et, IKKE
+  // fra ENV: content.js kjører i isolert verden og ser ikke sidas window.ENV.
+  let innloggetNavn = '';
   let lastTipEvent = null;
   let attachedViewport = null;
   let headerAttachedParent = null;
@@ -512,9 +515,24 @@
   }
 
   // ─── Hent data fra Canvas API (med lokal cache) ───────────────────────────
+  // Henter den innloggede lærerens navn til purre-signaturen. Content.js er i
+  // isolert verden og kan ikke lese ENV.current_user, men kan kalle API-et med
+  // cookien. Navn er valgfritt – feiler det, droppes signaturlinja stille.
+  async function hentInnloggetNavn() {
+    if (innloggetNavn) return;
+    try {
+      const resp = await fetch('/api/v1/users/self', { credentials: 'include' });
+      if (resp.ok) {
+        const u = await resp.json();
+        innloggetNavn = u.short_name || u.name || '';
+      }
+    } catch (_) { /* stille */ }
+  }
+
   async function fetchData(forceRefresh = false) {
     const courseId = getCourseId();
     if (!courseId) return;
+    hentInnloggetNavn(); // fire-and-forget – klart i god tid før noen kopierer
 
     // Les valgt seksjon fra lagrede innstillinger
     const sectionId = await new Promise(res =>
@@ -2428,11 +2446,10 @@
     lines.push('Ha en fin uke videre!');
     lines.push('');
     lines.push('Med vennlig hilsen');
-    // Lærernavn: den innloggede brukeren (læreren som kopierer). Ikke elevdata,
-    // og går ingen steder eksternt – læreren sender meldingen selv.
-    const laerer = (window.ENV && ENV.current_user &&
-      (ENV.current_user.display_name || ENV.current_user.short_name)) || '';
-    if (laerer) lines.push(laerer);
+    // Lærernavn: den innloggede brukeren (læreren som kopierer), hentet fra
+    // /users/self (se hentInnloggetNavn – ENV er utilgjengelig i isolert verden).
+    // Ikke elevdata, og går ingen steder eksternt – læreren sender meldingen selv.
+    if (innloggetNavn) lines.push(innloggetNavn);
 
     // Snapshot av introteksten (brev + signatur) FØR lenke-seksjonen bygges på.
     // HTML-intro bygges fra denne, så skillestrek og lenker ikke havner i
