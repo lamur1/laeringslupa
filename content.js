@@ -2434,13 +2434,13 @@
     // ─── Tekst-linjer ──
     const fornavn = name ? name.split(' ')[0] : '';
     const lines = [];
-    lines.push('📌 Globalskolen, viktig påminnelse - ønsker svar');
+    lines.push('📌 Globalskolen: Viktig påminnelse – ønsker svar');
     lines.push('');
     lines.push(`Hei, ${fornavn} og foresatte,`);
     lines.push('');
-    lines.push(`Nederst finner dere en oversikt som viser oppgaver med status «Mangler» i Canvas. Det er fint om ${fornavn} kan prioritere disse nå, slik at semesteret avsluttes på en god måte.`);
+    lines.push(`Nederst finner dere en oversikt over oppgaver som har status «Mangler» i Canvas. Det er fint om ${fornavn} kan prioritere disse nå, slik at semesteret avsluttes på en god måte.`);
     lines.push('');
-    lines.push('Svar gjerne på denne meldingen om når innleveringene kommer, så vet jeg at den er mottatt.');
+    lines.push('Gi gjerne beskjed om når oppgavene blir levert, så vet jeg også at meldingen er mottatt.');
     lines.push('');
     lines.push('Ha en fin uke videre!');
     lines.push('');
