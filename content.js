@@ -104,7 +104,11 @@
   const CHECK_SVG = '<svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="#3b6d11" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="1.5,7 5,10.5 11.5,2.5"/></svg>';
   const SAVE_SVG  = '<svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"><line x1="6.5" y1="1.5" x2="6.5" y2="8.5"/><polyline points="4,6.5 6.5,9 9,6.5"/><line x1="2" y1="11.5" x2="11" y2="11.5"/></svg>';
 
-  function getColW() { return 130 + (cfg.showFundingBadge ? 25 : 0) + (cfg.showVideoCount ? 38 : 0); }
+  // Videotallene og 🎬 i tittelfeltet får SAMME faste avstand fra venstre kant (24 px brede), så de
+  // alltid står midt over hverandre. I flyten ville gullmynten (24 px) dyttet tallet, den lyse (22 px) ikke.
+  const VIDEO_PLASS = 38;
+  function videoVenstre() { return (getColW() - 41) + 'px'; }
+  function getColW() { return 130 + (cfg.showFundingBadge ? 25 : 0) + (cfg.showVideoCount ? VIDEO_PLASS : 0); }
 
   chrome.storage.sync.get({ ...DEFAULTS, gradingTypes: null, copyLinkTypes: null, gradingMode: null, copyLinkMode: null }, (saved) => {
     cfg = { ...DEFAULTS, ...saved };
@@ -492,14 +496,13 @@
         box-shadow: 0 1px 2px rgba(0,0,0,.18), inset 0 1px 1px rgba(255,255,255,.6);
       }
       .cak-video {
-        flex-shrink: 0; box-sizing: border-box; width: 36px;
-        padding-right: 14px; /* plass til kopier/lagre-ikonene ved hover */
-        text-align: center; white-space: nowrap; font-size: 12px; line-height: 1;
+        position: absolute; top: 50%; width: 24px; height: 16px; margin-top: -8px;
+        text-align: center; white-space: nowrap; font-size: 12px; line-height: 16px;
         font-weight: 700; color: #2c2c2a; pointer-events: none;
       }
       /* Kolonneoverskriften: 🎬 i en lys mynt (samme som .cak-coin-under), midt over tallene. */
       .cak-video-tittel {
-        position: absolute; right: 16px; top: 50%; width: 24px; height: 24px; margin-top: -13px;
+        position: absolute; top: 50%; width: 24px; height: 24px; margin-top: -13px;
         display: flex; align-items: center; justify-content: center; border-radius: 50%;
         background: radial-gradient(circle at 35% 30%, #ffffff, #e4e1d8);
         box-shadow: 0 1px 2px rgba(0,0,0,.35), inset 0 1px 1px rgba(255,255,255,.7);
@@ -1308,6 +1311,7 @@
               const ikon = document.createElement('span');
               ikon.className = 'cak-video-tittel';
               ikon.textContent = '🎬';
+              ikon.style.left = videoVenstre();
               headerCellEl.appendChild(ikon);
               headerCellEl.style.paddingRight = '41px'; // tittelen midtstilles i plassen til venstre for ikonet
             }
@@ -1423,7 +1427,10 @@
               // 🎬 Videotilbakemeldinger – eget merke helt til høyre, atskilt fra mynten
               if (cfg.showVideoCount) {
                 const video = lagVideoMerke(sid);
-                if (!badge) video.style.marginLeft = 'auto';
+                video.style.left = videoVenstre();
+                cell.style.paddingRight = (5 + VIDEO_PLASS) + 'px'; // resten av cella ligger som før
+                // Elev uten mynt (0 fullførte): hold symbolene på linje med radene som har mynt
+                if (cfg.showFundingBadge && !badge) cell.style.justifyContent = 'flex-start';
                 cell.appendChild(video);
               }
 
