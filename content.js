@@ -104,7 +104,7 @@
   const CHECK_SVG = '<svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="#3b6d11" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="1.5,7 5,10.5 11.5,2.5"/></svg>';
   const SAVE_SVG  = '<svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"><line x1="6.5" y1="1.5" x2="6.5" y2="8.5"/><polyline points="4,6.5 6.5,9 9,6.5"/><line x1="2" y1="11.5" x2="11" y2="11.5"/></svg>';
 
-  function getColW() { return 130 + (cfg.showFundingBadge ? 25 : 0) + (cfg.showVideoCount ? 52 : 0); }
+  function getColW() { return 130 + (cfg.showFundingBadge ? 25 : 0) + (cfg.showVideoCount ? 38 : 0); }
 
   chrome.storage.sync.get({ ...DEFAULTS, gradingTypes: null, copyLinkTypes: null, gradingMode: null, copyLinkMode: null }, (saved) => {
     cfg = { ...DEFAULTS, ...saved };
@@ -256,7 +256,7 @@
     const minst = videoMinst();
     const nadd = minst !== null && v.antall >= minst;
     if (nadd) el.classList.add('cak-video-nadd');
-    el.textContent = `🎬 ${v.antall}${minst === null ? '' : nadd ? ' ✓' : '/' + minst}`;
+    el.textContent = `🎬 ${v.antall}`; // bare tallet – grensen kjenner læreren; dempet = nådd
     return el;
   }
 
@@ -492,7 +492,7 @@
         box-shadow: 0 1px 2px rgba(0,0,0,.18), inset 0 1px 1px rgba(255,255,255,.6);
       }
       .cak-video {
-        flex-shrink: 0; box-sizing: border-box; width: 50px;
+        flex-shrink: 0; box-sizing: border-box; width: 36px;
         text-align: left; /* kopier/lagre-ikonene ligger over de siste 15 px ved hover */
         white-space: nowrap; font-size: 11px; line-height: 1;
         font-weight: 700; color: #2c2c2a; pointer-events: none;

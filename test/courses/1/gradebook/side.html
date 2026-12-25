@@ -26,17 +26,17 @@ const sett=o=>chrome.storage.sync.set(o),soft=()=>new Promise(r=>meld.forEach(f=
 (async()=>{await w(7000);
 sjekk('av: ingen merker',celler(),[null,null,null,null]);sjekk('av: ber ikke om kommentarer',med(),0);const b0=bredde();sjekk('av: ingen linje i hovervinduet',await tips(1),null);
 sett({showVideoCount:true});await w(150);sjekk('mens det telles: tomt merke',celler().slice(0,3),['','','']);sjekk('hover mens det telles',await tips(1),'🎬 Teller videotilbakemeldinger …');await w(1500);
-sjekk('uten minstetall (egne, medelevers, lyd og tekst teller ikke)',celler().slice(0,3),['🎬 2','🎬 5','🎬 0']);sjekk('elev uten data: ikke 0',celler()[3]||'','');sjekk('kolonnen er bredere',parseInt(bredde())-parseInt(b0),52);
+sjekk('uten minstetall (egne, medelevers, lyd og tekst teller ikke)',celler().slice(0,3),['🎬 2','🎬 5','🎬 0']);sjekk('elev uten data: ikke 0',celler()[3]||'','');sjekk('kolonnen er bredere',parseInt(bredde())-parseInt(b0),38);
 sjekk('hover',[await tips(1),await tips(2),await tips(3)],['🎬 2 videotilbakemeldinger, siste for 12 dager siden','🎬 5 videotilbakemeldinger, siste i dag','🎬 0 videotilbakemeldinger']);
-const k=kall.length;sett({videoMinst:{1:5,2:9}});await w(300);sjekk('minst 5',celler().slice(0,3),['🎬 2/5','🎬 5 ✓ (dempet)','🎬 0/5']);sjekk('nytt minstetall henter ikke på nytt',kall.length,k);sjekk('hover med minstetall',await tips(1),'🎬 2 videotilbakemeldinger, siste for 12 dager siden · minst 5');
-komm[1].push(vid(99,0));await soft();await w(300);sjekk('ny video kommer med ved oppdatering',celler()[0],'🎬 3/5');
-feilSide=true;komm[1]=[];await soft();await w(300);sjekk('halv henting: forrige tall står',celler()[0],'🎬 3/5');
+const k=kall.length;sett({videoMinst:{1:5,2:9}});await w(300);sjekk('minst 5',celler().slice(0,3),['🎬 2','🎬 5 (dempet)','🎬 0']);sjekk('nytt minstetall henter ikke på nytt',kall.length,k);sjekk('hover med minstetall',await tips(1),'🎬 2 videotilbakemeldinger, siste for 12 dager siden · minst 5');
+komm[1].push(vid(99,0));await soft();await w(300);sjekk('ny video kommer med ved oppdatering',celler()[0],'🎬 3');
+feilSide=true;komm[1]=[];await soft();await w(300);sjekk('halv henting: forrige tall står',celler()[0],'🎬 3');
 sett({showVideoCount:false});await w(300);sett({showVideoCount:true});await w(1500);sjekk('halv første henting: intet tall',celler().slice(0,3),['','','']);sjekk('hover ved feil',await tips(1),'🎬 Videotilbakemeldinger er ikke hentet');
-feilSide=false;komm[1]=[vid(99,1)];await soft();await w(300);sjekk('henter seg inn',celler()[0],'🎬 1/5');
+feilSide=false;komm[1]=[vid(99,1)];await soft();await w(300);sjekk('henter seg inn',celler()[0],'🎬 1');
 let svg='';const O=window.Blob;window.Blob=function(p,o){svg+=p.map(String).join('');return new O(p,o)};window.ClipboardItem=function(){};navigator.clipboard&&(navigator.clipboard.write=()=>Promise.resolve());
 document.querySelector('.cak-copy-btn').click();document.querySelector('.cak-save-btn').click();await w(800);window.Blob=O;sjekk('kort og kopitekst laget',svg.length>200,true);sjekk('ikke video i kort eller kopitekst',/🎬|ideotilbake/.test(svg),false);
 sjekk('kommentarteksten vises aldri',document.getElementById('cak-overlay').innerHTML.includes('hemmelig')||document.getElementById('cak-tooltip').innerHTML.includes('hemmelig'),false);
-const f=[...document.querySelectorAll('.cak-video')].map(v=>v.scrollWidth<=v.clientWidth);sjekk('teksten får plass',f.every(Boolean),true);sett({videoMinst:{1:10}});komm[2]=Array(9).fill(vid(99,2));await soft();await w(300);sjekk('9/10 får plass',[celler()[1],[...document.querySelectorAll('.cak-video')].every(v=>v.scrollWidth<=v.clientWidth)],['🎬 9/10',true]);
+const f=[...document.querySelectorAll('.cak-video')].map(v=>v.scrollWidth<=v.clientWidth);sjekk('teksten får plass',f.every(Boolean),true);sett({videoMinst:{1:15}});komm[2]=Array(12).fill(vid(99,2));await soft();await w(300);sjekk('tosifret får plass',[celler()[1],[...document.querySelectorAll('.cak-video')].every(v=>v.scrollWidth<=v.clientWidth)],['🎬 12',true]);
 sett({showVideoCount:false});await w(1500);const m=med();await soft();sjekk('av igjen: som før',[celler()[0],med()===m,bredde()===b0],[null,true,true]);
 if(location.hash==='#mynt'){sett({videoMinst:{1:5},showVideoCount:true});komm[1]=[vid(99,4),vid(99,8),vid(99,9)];komm[2]=Array(5).fill(vid(99,2));await w(1500);await soft();await w(300);await tips(1);return}
 document.getElementById('ut').textContent='\n'+R.join('\n')+'\nSLUTT\n'})().catch(e=>{document.getElementById('ut').textContent='\n'+R.join('\n')+'\nKRASJ '+e.message+'\n'});

@@ -1,9 +1,9 @@
 # Endringslogg
 
-## 2026.12.25.1759 – PRØVEVERSJON (gren prove/videotilbakemeldinger)
+## 2026.12.25.1835 – PRØVEVERSJON (gren prove/videotilbakemeldinger)
 
 - **🎬 Vis antall videotilbakemeldinger** (av som standard): teller videoer lærere har spilt inn i kommentarfeltet i SpeedGrader. Elevers egne videoer, lyd og tekst teller ikke.
-- **Minst per elev i semesteret**: læreren setter tallet selv, per fag (`videoMinst`, bare minstetallet lagres). «🎬 3/5» under, dempet «🎬 5 ✓» når det er nådd.
+- **Minst per elev i semesteret**: læreren setter tallet selv, per fag (`videoMinst`, bare minstetallet lagres). Cella viser bare tallet («🎬 3»), dempet når grensen er nådd.
 - Følger 5-minuttersoppdateringen: `include[]=submission_comments` på samme henting, bare når knappen er på.
 - Er hentingen ufullstendig, står forrige tall; ingen tall vises før en hel henting er gjort.
 - Vises bare i celle og hovervindu – aldri i PNG-kortet eller kopitekstene.
