@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Læringslupa (prøve video)",
-  "version": "2026.12.25.0958",
+  "version": "2026.12.25.1759",
   "description": "Viser innloggings- og innleveringsaktivitet direkte i Canvas vurderingsoversikt.",
   "permissions": ["storage", "tabs", "clipboardWrite", "alarms"],
   "background": { "service_worker": "background.js" },
