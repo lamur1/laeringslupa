@@ -256,7 +256,7 @@
     const minst = videoMinst();
     const nadd = minst !== null && v.antall >= minst;
     if (nadd) el.classList.add('cak-video-nadd');
-    el.textContent = `🎬 ${v.antall}`; // bare tallet – grensen kjenner læreren; dempet = nådd
+    el.textContent = String(v.antall); // bare tallet: ikonet står i tittelfeltet, dempet = grensen nådd
     return el;
   }
 
@@ -493,9 +493,15 @@
       }
       .cak-video {
         flex-shrink: 0; box-sizing: border-box; width: 36px;
-        text-align: left; /* kopier/lagre-ikonene ligger over de siste 15 px ved hover */
-        white-space: nowrap; font-size: 11px; line-height: 1;
+        padding-right: 14px; /* plass til kopier/lagre-ikonene ved hover */
+        text-align: center; white-space: nowrap; font-size: 12px; line-height: 1;
         font-weight: 700; color: #2c2c2a; pointer-events: none;
+      }
+      /* Ikonet som kolonneoverskrift, midt over tallene. Fargene snus: 🎬 er svart på mørk bunn. */
+      .cak-video-tittel {
+        position: absolute; right: 17px; top: 0; bottom: 0; width: 22px;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 14px; line-height: 1; filter: grayscale(1) invert(1);
       }
       .cak-video-nadd { opacity: 0.5; font-weight: 400; }
       .cak-view-bar-wrap {
@@ -1296,6 +1302,13 @@
             headerCellEl.innerHTML =
               `<img src="${iconUrl}" style="width:20px;height:20px;border-radius:4px;flex-shrink:0;">Læringslupa<div class="cak-countdown-bar"></div>`;
             countdownBarEl = headerCellEl.querySelector('.cak-countdown-bar');
+            if (cfg.showVideoCount) {
+              const ikon = document.createElement('span');
+              ikon.className = 'cak-video-tittel';
+              ikon.textContent = '🎬';
+              headerCellEl.appendChild(ikon);
+              headerCellEl.style.paddingRight = '41px'; // tittelen midtstilles i plassen til venstre for ikonet
+            }
           }
           if (headerAttachedParent !== parentEl) {
             if (getComputedStyle(parentEl).position === 'static') {
