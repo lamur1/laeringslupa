@@ -10,7 +10,9 @@ const DEFAULTS = {
   rowHighlight: false,
   gradingTypes: { oppgaver: true, nqAuto: false, nqTeacher: false },
   copyLinkTypes: { oppgaver: true, nqAuto: true, nqTeacher: true },
-  showFundingBadge: false
+  showFundingBadge: false,
+  showVideoCount: false,
+  videoMinst: {}
 };
 
 const ids = ['loginGreen', 'loginYellow', 'submissionGreen', 'submissionYellow', 'lessonThreshold'];
@@ -19,6 +21,7 @@ chrome.storage.sync.get({ ...DEFAULTS, gradingTypes: null, copyLinkTypes: null, 
   document.getElementById('toggle-visible').checked        = cfg.visible !== false;
   document.getElementById('toggle-highlight').checked      = cfg.rowHighlight !== false;
   document.getElementById('toggle-funding-badge').checked  = cfg.showFundingBadge === true;
+  document.getElementById('toggle-video').checked          = cfg.showVideoCount === true;
   setSettingsEnabled(cfg.visible !== false);
   ids.forEach((id) => {
     const el = document.getElementById(id);
@@ -57,6 +60,30 @@ document.getElementById('toggle-highlight').addEventListener('change', (e) => {
 
 document.getElementById('toggle-funding-badge').addEventListener('change', (e) => {
   save({ showFundingBadge: e.target.checked });
+});
+
+// ─── Videotilbakemeldinger ─────────────────────────────────────────────────────
+document.getElementById('toggle-video').addEventListener('change', (e) => {
+  save({ showVideoCount: e.target.checked });
+});
+
+// Minstetallet gjelder faget i den åpne fanen. Tomt felt = ingen grense.
+chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+  const felt = document.getElementById('video-minst');
+  const m = ((tabs[0] && tabs[0].url) || '').match(/\/courses\/(\d+)/);
+  if (!m) { felt.disabled = true; felt.title = 'Åpne vurderingsoversikten i et fag først'; return; }
+  chrome.storage.sync.get({ videoMinst: {} }, (r) => { felt.value = r.videoMinst[m[1]] || ''; });
+  const lagre = () => {
+    const n = Math.min(parseInt(felt.value, 10) || 0, 99);
+    chrome.storage.sync.get({ videoMinst: {} }, (r) => {
+      const alle = { ...r.videoMinst };
+      if (n > 0) alle[m[1]] = n; else delete alle[m[1]];
+      save({ videoMinst: alle });
+    });
+    return n;
+  };
+  felt.addEventListener('input', lagre); // lagres mens man skriver – nedtrekket kan lukkes når som helst
+  felt.addEventListener('change', () => { const n = lagre(); felt.value = n > 0 ? n : ''; });
 });
 
 // ─── Seksjonsvelger ───────────────────────────────────────────────────────────

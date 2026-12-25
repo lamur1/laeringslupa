@@ -1,0 +1,43 @@
+<!doctype html><meta charset="utf-8"><!-- Etterlignet vurderingsoversikt med oppdiktede elever. Kjøres med test/kjor.sh. -->
+<style>body{font:15px sans-serif;margin:10px}.slick-viewport{position:relative;width:420px;height:180px}.slick-header{height:34px;width:420px;background:#eee}.grid-canvas{position:relative;height:180px}.slick-row{position:absolute;width:420px;height:36px}.slick-cell{width:420px;height:36px;line-height:36px;border-bottom:1px solid #ddd;box-sizing:border-box}</style>
+<div class="container_0"><div class="slick-header slick-header-left"></div><div class="slick-viewport slick-viewport-top slick-viewport-left"><div class="grid-canvas"></div></div></div><pre id="ut">venter</pre>
+<script>
+window.requestAnimationFrame=f=>setTimeout(()=>f(performance.now()),16); // uteblir i Chrome uten vindu
+const w=ms=>new Promise(r=>setTimeout(r,ms)),R=[];const sjekk=(n,a,b)=>{const ok=JSON.stringify(a)===JSON.stringify(b);R.push((ok?'OK   ':'FEIL ')+n+' '+JSON.stringify(a)+(ok?'':' ventet '+JSON.stringify(b)))};
+addEventListener('error',e=>R.push('FEIL js '+e.message));
+document.querySelector('.grid-canvas').innerHTML=[1,2,3,4].map((i,n)=>`<div class="slick-row" style="top:${n*36}px"><div class="slick-cell"><a href="/courses/1/grades/${i}">Testelev ${i}</a></div></div>`).join('');
+// --- etterlignet chrome.* ---
+const lager={showFundingBadge:location.hash==='#mynt'};let lytt=[],meld=[];
+const hent=(k,cb)=>{let ut={};if(typeof k==='string')ut[k]=lager[k];else if(k)for(const n in k)ut[n]=n in lager?lager[n]:k[n];cb(ut)};
+window.chrome={storage:{sync:{get:hent,set(o,cb){const e={};for(const k in o){e[k]={newValue:o[k]};lager[k]=o[k]}lytt.forEach(f=>f(e,'sync'));cb&&cb()}},local:{get:(k,cb)=>cb({}),set(){},remove(){}},onChanged:{addListener:f=>lytt.push(f)}},runtime:{getURL:p=>p,sendMessage:(m,cb)=>cb&&cb(null),onMessage:{addListener:f=>meld.push(f)}}};
+// --- etterlignet Canvas ---
+const d=n=>new Date(Date.now()-n*864e5-36e5).toISOString(),vid=(fra,n,t='video/mp4')=>({author_id:fra,created_at:d(n),comment:'hemmelig tekst',media_comment:{media_type:t}});
+let komm={1:[vid(99,12),vid(99,30),vid(1,1),vid(2,1),{author_id:99,comment:'bare tekst',created_at:d(1)},vid(99,1,'audio/mp4')],2:[vid(99,0),vid(98,3),vid(99,5),vid(99,6),vid(99,9)],3:[]},feilSide=false;window.kall=[];
+const svar=(x,l)=>Promise.resolve({ok:true,status:200,headers:{get:()=>l||''},json:()=>Promise.resolve(JSON.parse(JSON.stringify(x)))});
+window.fetch=u=>{kall.push(u);
+ if(/enrollments\?/.test(u))return svar([1,2,3].map(i=>({user_id:i,last_activity_at:d(i),user:{name:'Testelev '+i}})));
+ if(/students\/submissions/.test(u)){if(/side2/.test(u))return feilSide?Promise.resolve({ok:false,status:502,headers:{get:()=>''}}):svar([]);const med=/submission_comments/.test(u);return new Promise(r=>setTimeout(r,400)).then(()=>svar([1,2,3].flatMap(i=>[{user_id:i,assignment_id:10,submitted_at:d(3),workflow_state:'graded',grade:'complete',...(med?{submission_comments:komm[i]}:{})}]),'<'+u+'&side2=1>; rel="next"'))}
+ if(/assignments\?/.test(u))return svar([{id:10,name:'L 1 – a',due_at:d(4),published:true,grading_type:'pass_fail',submission_types:['online_upload']}]);
+ if(/modules\?/.test(u))return svar([{id:5,name:'Leksjon 1',items:[{id:7,type:'Assignment',content_id:10}]}]);
+ if(/users\/self/.test(u))return svar({name:'Testlærer'});return svar([])};
+const celler=()=>[...document.querySelectorAll('#cak-overlay .cak-cell')].sort((a,b)=>parseInt(a.style.top)-parseInt(b.style.top)).map(c=>c.querySelector('.cak-video')?c.querySelector('.cak-video').textContent+(c.querySelector('.cak-video-nadd')?' (dempet)':''):null);
+const tips=async i=>{const c=[...document.querySelectorAll('#cak-overlay .cak-cell')].find(c=>parseInt(c.style.top)===(i-1)*36);c.dispatchEvent(new MouseEvent('mouseenter',{clientX:50,clientY:50}));await w(100);return(document.getElementById('cak-tooltip').innerText.match(/🎬.*/)||[null])[0]};
+const sett=o=>chrome.storage.sync.set(o),soft=()=>new Promise(r=>meld.forEach(f=>f({type:'SOFT_REFRESH'},{},r)));const med=()=>kall.filter(u=>/submission_comments/.test(u)).length,bredde=()=>document.getElementById('cak-overlay').style.width;
+(async()=>{await w(7000);
+sjekk('av: ingen merker',celler(),[null,null,null,null]);sjekk('av: ber ikke om kommentarer',med(),0);const b0=bredde();sjekk('av: ingen linje i hovervinduet',await tips(1),null);
+sett({showVideoCount:true});await w(150);sjekk('mens det telles: tomt merke',celler().slice(0,3),['','','']);sjekk('hover mens det telles',await tips(1),'🎬 Teller videotilbakemeldinger …');await w(1500);
+sjekk('uten minstetall (egne, medelevers, lyd og tekst teller ikke)',celler().slice(0,3),['🎬 2','🎬 5','🎬 0']);sjekk('elev uten data: ikke 0',celler()[3]||'','');sjekk('kolonnen er bredere',parseInt(bredde())-parseInt(b0),52);
+sjekk('hover',[await tips(1),await tips(2),await tips(3)],['🎬 2 videotilbakemeldinger, siste for 12 dager siden','🎬 5 videotilbakemeldinger, siste i dag','🎬 0 videotilbakemeldinger']);
+const k=kall.length;sett({videoMinst:{1:5,2:9}});await w(300);sjekk('minst 5',celler().slice(0,3),['🎬 2/5','🎬 5 ✓ (dempet)','🎬 0/5']);sjekk('nytt minstetall henter ikke på nytt',kall.length,k);sjekk('hover med minstetall',await tips(1),'🎬 2 videotilbakemeldinger, siste for 12 dager siden · minst 5');
+komm[1].push(vid(99,0));await soft();await w(300);sjekk('ny video kommer med ved oppdatering',celler()[0],'🎬 3/5');
+feilSide=true;komm[1]=[];await soft();await w(300);sjekk('halv henting: forrige tall står',celler()[0],'🎬 3/5');
+sett({showVideoCount:false});await w(300);sett({showVideoCount:true});await w(1500);sjekk('halv første henting: intet tall',celler().slice(0,3),['','','']);sjekk('hover ved feil',await tips(1),'🎬 Videotilbakemeldinger er ikke hentet');
+feilSide=false;komm[1]=[vid(99,1)];await soft();await w(300);sjekk('henter seg inn',celler()[0],'🎬 1/5');
+let svg='';const O=window.Blob;window.Blob=function(p,o){svg+=p.map(String).join('');return new O(p,o)};window.ClipboardItem=function(){};navigator.clipboard&&(navigator.clipboard.write=()=>Promise.resolve());
+document.querySelector('.cak-copy-btn').click();document.querySelector('.cak-save-btn').click();await w(800);window.Blob=O;sjekk('kort og kopitekst laget',svg.length>200,true);sjekk('ikke video i kort eller kopitekst',/🎬|ideotilbake/.test(svg),false);
+sjekk('kommentarteksten vises aldri',document.getElementById('cak-overlay').innerHTML.includes('hemmelig')||document.getElementById('cak-tooltip').innerHTML.includes('hemmelig'),false);
+const f=[...document.querySelectorAll('.cak-video')].map(v=>v.scrollWidth<=v.clientWidth);sjekk('teksten får plass',f.every(Boolean),true);sett({videoMinst:{1:10}});komm[2]=Array(9).fill(vid(99,2));await soft();await w(300);sjekk('9/10 får plass',[celler()[1],[...document.querySelectorAll('.cak-video')].every(v=>v.scrollWidth<=v.clientWidth)],['🎬 9/10',true]);
+sett({showVideoCount:false});await w(1500);const m=med();await soft();sjekk('av igjen: som før',[celler()[0],med()===m,bredde()===b0],[null,true,true]);
+if(location.hash==='#mynt'){sett({videoMinst:{1:5},showVideoCount:true});komm[1]=[vid(99,4),vid(99,8),vid(99,9)];komm[2]=Array(5).fill(vid(99,2));await w(1500);await soft();await w(300);await tips(1);return}
+document.getElementById('ut').textContent='\n'+R.join('\n')+'\nSLUTT\n'})().catch(e=>{document.getElementById('ut').textContent='\n'+R.join('\n')+'\nKRASJ '+e.message+'\n'});
+</script><script src="../../../../content.js"></script>

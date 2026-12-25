@@ -26,7 +26,9 @@
     rowHighlight: false,
     gradingTypes: { oppgaver: true, nqAuto: false, nqTeacher: false },
     copyLinkTypes: { oppgaver: true, nqAuto: true, nqTeacher: true },
-    showFundingBadge: false
+    showFundingBadge: false,
+    showVideoCount: false, // 🎬 antall videotilbakemeldinger fra lærer
+    videoMinst: {}         // kurs-id -> lærerens eget minstetall (ingen elevdata)
   };
 
   let cfg = { ...DEFAULTS };
@@ -77,6 +79,10 @@
   // ikonspråk som titlene – «Spor: 🔷👀 · 🟦📝 · 🟦📚 · 🔷💬». Hentes én gang per kurs (to kall),
   // tomt i kurs uten tagger eller ved feil. Lever bare i minnet, som resten av elevdataene.
   let sporOmrader = [];  // [{ id, ikon }] – områdene (gruppekategoriene) i opprettelsesrekkefølge
+  // VIDEOTILBAKEMELDINGER (25.12.2026): sid -> { antall, siste }. null = ikke hentet ennå.
+  // Bare i minnet. Teksten i kommentarene leses ikke, bare om de har video og hvem som laget dem.
+  let videoPerElev = null;
+  let videoFeil = false; // siste henting var ufullstendig – da skal et for lavt tall aldri vises
   let sporPerElev = {};  // sid -> { kategoriId: [tag-ikon, …] }
   let moduleNameMapGlobal = {}; // modId -> name
 
@@ -98,7 +104,7 @@
   const CHECK_SVG = '<svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="#3b6d11" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="1.5,7 5,10.5 11.5,2.5"/></svg>';
   const SAVE_SVG  = '<svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"><line x1="6.5" y1="1.5" x2="6.5" y2="8.5"/><polyline points="4,6.5 6.5,9 9,6.5"/><line x1="2" y1="11.5" x2="11" y2="11.5"/></svg>';
 
-  function getColW() { return cfg.showFundingBadge ? 155 : 130; }
+  function getColW() { return 130 + (cfg.showFundingBadge ? 25 : 0) + (cfg.showVideoCount ? 52 : 0); }
 
   chrome.storage.sync.get({ ...DEFAULTS, gradingTypes: null, copyLinkTypes: null, gradingMode: null, copyLinkMode: null }, (saved) => {
     cfg = { ...DEFAULTS, ...saved };
@@ -146,8 +152,13 @@
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== 'sync') return; // berre brukarinnstillingar, ikkje lokal cache
     for (const key in changes) cfg[key] = changes[key].newValue;
+    if (changes.showVideoCount && !cfg.showVideoCount) { videoPerElev = null; videoFeil = false; }
     invalidateCache();
     updateOverlay();
+    // Slått på nå: hent med en gang i stedet for å vente på 5-minuttersoppdateringen.
+    if (changes.showVideoCount && cfg.showVideoCount && /\/gradebook/.test(location.pathname)) {
+      fetchData(true).then(() => { invalidateCache(); updateOverlay(); }).catch(() => {});
+    }
   });
 
   // ─── Vent på gradebook ────────────────────────────────────────────────────
@@ -208,6 +219,56 @@
   function fundingCoinHtml(badge) {
     // 12–15: gullmynt (cak-coin-naadd). Under 12: lys nøytral brikke.
     return `<span class="cak-coin ${badge.naadd ? 'cak-coin-naadd' : 'cak-coin-under'}">${badge.antall}</span>`;
+  }
+
+  // ─── 🎬 Videotilbakemeldinger ───────────────────────────────────────────────
+  // Teller videoer spilt inn i kommentarfeltet (SpeedGrader) av andre enn elever.
+  function tellVideoer(enrollments, submissions) {
+    const elever = new Set(enrollments.map(e => String(e.user_id)));
+    const ut = {};
+    elever.forEach(sid => { ut[sid] = { antall: 0, siste: null }; });
+    submissions.forEach(s => {
+      const sid = String(s.user_id);
+      if (!ut[sid]) return;
+      (s.submission_comments || []).forEach(c => {
+        const fra = String(c.author_id);
+        if (fra === sid || elever.has(fra)) return; // elevens egne eller medelevers videoer
+        if (!/^video/.test((c.media_comment && c.media_comment.media_type) || '')) return;
+        ut[sid].antall++;
+        const dato = c.created_at ? new Date(c.created_at) : null;
+        if (dato && (!ut[sid].siste || dato > ut[sid].siste)) ut[sid].siste = dato;
+      });
+    });
+    return ut;
+  }
+
+  function videoMinst() {
+    const n = parseInt((cfg.videoMinst || {})[getCourseId()], 10);
+    return n > 0 ? n : null;
+  }
+
+  // Merket i cellen. Plassen holdes av selv om tallet mangler, så cellene ikke hopper.
+  function lagVideoMerke(sid) {
+    const el = document.createElement('span');
+    el.className = 'cak-video';
+    const v = videoPerElev && videoPerElev[sid];
+    if (!v) return el;
+    const minst = videoMinst();
+    const nadd = minst !== null && v.antall >= minst;
+    if (nadd) el.classList.add('cak-video-nadd');
+    el.textContent = `🎬 ${v.antall}${minst === null ? '' : nadd ? ' ✓' : '/' + minst}`;
+    return el;
+  }
+
+  // Bare til hovervinduet – aldri til PNG-kortet eller purretekstene (intern oversikt for lærer).
+  function videoLinje(sid) {
+    if (!cfg.showVideoCount) return '';
+    const v = videoPerElev && videoPerElev[sid];
+    if (!v) return videoFeil || (videoPerElev && !isLoading) ? '🎬 Videotilbakemeldinger er ikke hentet' : '🎬 Teller videotilbakemeldinger …';
+    const minst = videoMinst();
+    const dager = v.siste ? daysSince(v.siste) : null;
+    const siste = dager === null ? '' : dager <= 0 ? ', siste i dag' : `, siste for ${dager} dag${dager === 1 ? '' : 'er'} siden`;
+    return `🎬 ${v.antall} videotilbakemelding${v.antall === 1 ? '' : 'er'}${siste}${minst === null ? '' : ` · minst ${minst}`}`;
   }
 
   // ─── Les modulcache frå persistent lagring ───────────────────────────────
@@ -430,6 +491,13 @@
         color: #2c2c2a; /* mørkt tall for god kontrast på lys mynt */
         box-shadow: 0 1px 2px rgba(0,0,0,.18), inset 0 1px 1px rgba(255,255,255,.6);
       }
+      .cak-video {
+        flex-shrink: 0; box-sizing: border-box; width: 50px;
+        text-align: left; /* kopier/lagre-ikonene ligger over de siste 15 px ved hover */
+        white-space: nowrap; font-size: 11px; line-height: 1;
+        font-weight: 700; color: #2c2c2a; pointer-events: none;
+      }
+      .cak-video-nadd { opacity: 0.5; font-weight: 400; }
       .cak-view-bar-wrap {
         position: absolute;
         bottom: 0;
@@ -553,6 +621,7 @@
       ? `/api/v1/sections/${sectionId}/students/submissions`
       : `/api/v1/courses/${courseId}/students/submissions`;
 
+    const medVideo = !!cfg.showVideoCount && /\/gradebook/.test(location.pathname);
     try {
       isLoading = true;
       wasLoading = true;
@@ -575,7 +644,12 @@
       updateOverlay(); // Vis ringer umiddelbart — indikator vises i hodet
 
       // Fase 2: innleveringer (tung) — fullfør datagrunnlaget
-      const submissions = await paginate(`${subBase}?student_ids[]=all&per_page=100`);
+      // Kommentarene følger med i samme svar når læreren vil se videotallet – ingen ekstra kall.
+      const submissions = await paginate(`${subBase}?student_ids[]=all&per_page=100${medVideo ? '&include[]=submission_comments' : ''}`);
+      if (medVideo && cfg.showVideoCount) {
+        videoFeil = !!(submissions.ufullstendig || enrollments.ufullstendig);
+        if (!videoFeil) videoPerElev = tellVideoer(enrollments, submissions); // ellers står forrige tall
+      }
 
       processStudentData(enrollments, submissions, assignments, modules);
       isLoading = false;
@@ -588,6 +662,7 @@
 
     } catch (err) {
       isLoading = false;
+      if (medVideo) videoFeil = true;
       console.warn('[Canvas Aktivitetskolonne] Feil ved henting av data:', err);
     }
   }
@@ -1080,6 +1155,7 @@
   async function paginate(url) {
     let results = [];
     let next = url;
+    let ufullstendig = false; // en side feilet – kalleren kan sjekke results.ufullstendig
     while (next) {
       const resp = await fetch(next, { credentials: 'include' });
       if (!resp.ok) {
@@ -1088,6 +1164,7 @@
           err.status = 403;
           throw err;
         }
+        ufullstendig = true;
         break;
       }
       results = results.concat(await resp.json());
@@ -1095,6 +1172,7 @@
       const m = link.match(/<([^>]+)>;\s*rel="next"/);
       next = m ? m[1] : null;
     }
+    if (ufullstendig) results.ufullstendig = true;
     return results;
   }
 
@@ -1327,6 +1405,13 @@
                 cell.appendChild(coin);
               }
 
+              // 🎬 Videotilbakemeldinger – eget merke helt til høyre, atskilt fra mynten
+              if (cfg.showVideoCount) {
+                const video = lagVideoMerke(sid);
+                if (!badge) video.style.marginLeft = 'auto';
+                cell.appendChild(video);
+              }
+
               // Visningsbar — 3px grønn stripe i bunnen viser snitt visningsprosent
               const viewBarWrap = document.createElement('div');
               const viewBarFill = document.createElement('div');
@@ -1414,7 +1499,7 @@
                   d.deadlineCount, d.godkjent, d.venterVurdering,
                   d.totalt, d.leksjonerEtter, cached, d.hoppetOver, d.skippedPerMod,
                   d.deliveredPerMod, d.activeMods, d.venterPerMod, d.excusedPerMod,
-                  { delivered: d.deliveredForms, missing: d.missingForms, excused: d.excusedForms, future: d.futureForms, spor: sporLinje(sid) }), tooltipFontSize);
+                  { delivered: d.deliveredForms, missing: d.missingForms, excused: d.excusedForms, future: d.futureForms, spor: sporLinje(sid), video: videoLinje(sid) }), tooltipFontSize);
 
                 // Hent moduldata hvis ikke cachet
                 if (!moduleCompletionCache.hasOwnProperty(sid)) {
@@ -1433,7 +1518,7 @@
                       d.deadlineCount, d.godkjent, d.venterVurdering,
                       d.totalt, d.leksjonerEtter, moduleCompletionCache[sid], d.hoppetOver, d.skippedPerMod,
                       d.deliveredPerMod, d.activeMods, d.venterPerMod, d.excusedPerMod,
-                      { delivered: d.deliveredForms, missing: d.missingForms, excused: d.excusedForms, future: d.futureForms, spor: sporLinje(sid) });
+                      { delivered: d.deliveredForms, missing: d.missingForms, excused: d.excusedForms, future: d.futureForms, spor: sporLinje(sid), video: videoLinje(sid) });
                     if (lastTipEvent) moveTip(lastTipEvent);
                   }
                 }
@@ -2141,7 +2226,7 @@
       ? `<br><span style="color:#5f5e5a"><svg width="11" height="11" viewBox="0 0 11 11" style="vertical-align:middle;margin-right:3px"><circle cx="5.5" cy="5.5" r="4" fill="white" stroke="#7B3FA5" stroke-width="2.2"/></svg>${fritatt} innlevering${fritatt === 1 ? '' : 'er'} fritatt</span>`
       : '';
 
-    const sporRad = forms.spor ? `<br>${forms.spor}` : '';
+    const sporRad = (forms.spor ? `<br>${forms.spor}` : '') + (forms.video ? `<br>${forms.video}` : '');
     return `${l}<br>${s}<br>${d}${avgViewLine}${venterLinje}${skipped}${fritattLinje}${sporRad}${battery}`;
   }
 

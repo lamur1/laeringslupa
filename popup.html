@@ -281,6 +281,28 @@
         <div class="divider"></div>
 
         <div class="section">
+          <div class="section-title">Videotilbakemeldinger</div>
+          <div class="row">
+            <span class="row-label" style="flex:1;">🎬 Vis antall videotilbakemeldinger</span>
+            <label class="switch" style="margin-left:auto;">
+              <input type="checkbox" id="toggle-video">
+              <span class="slider"></span>
+            </label>
+          </div>
+          <div class="row" style="margin-top:6px;">
+            <label for="video-minst" class="row-label" style="flex:1;">Minst per elev i semesteret</label>
+            <input type="number" id="video-minst" min="1" max="99" placeholder="–"
+              style="width:44px; text-align:center; border:0.5px solid #d3d1c7; border-radius:4px; padding:3px 4px; font-size:12px; font-family:inherit;">
+          </div>
+          <div style="font-size:11px; color:#888780; margin-top:4px; line-height:1.6;">
+            Tallet gjelder bare dette faget. Tomt felt = ingen grense.<br>
+            Teller videoer lærere har spilt inn i SpeedGrader.
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="section">
           <div class="section-title">Filtrer etter fremdrift</div>
           <div class="filter-note" id="filter-status">Henter elevdata…</div>
 
