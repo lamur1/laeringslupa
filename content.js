@@ -497,11 +497,13 @@
         text-align: center; white-space: nowrap; font-size: 12px; line-height: 1;
         font-weight: 700; color: #2c2c2a; pointer-events: none;
       }
-      /* Ikonet som kolonneoverskrift, midt over tallene. Fargene snus: 🎬 er svart på mørk bunn. */
+      /* Kolonneoverskriften: 🎬 i en lys mynt (samme som .cak-coin-under), midt over tallene. */
       .cak-video-tittel {
-        position: absolute; right: 17px; top: 0; bottom: 0; width: 22px;
-        display: flex; align-items: center; justify-content: center;
-        font-size: 14px; line-height: 1; filter: grayscale(1) invert(1);
+        position: absolute; right: 16px; top: 50%; width: 24px; height: 24px; margin-top: -13px;
+        display: flex; align-items: center; justify-content: center; border-radius: 50%;
+        background: radial-gradient(circle at 35% 30%, #ffffff, #e4e1d8);
+        box-shadow: 0 1px 2px rgba(0,0,0,.35), inset 0 1px 1px rgba(255,255,255,.7);
+        font-size: 13px; line-height: 1; letter-spacing: 0;
       }
       .cak-video-nadd { opacity: 0.5; font-weight: 400; }
       .cak-view-bar-wrap {
