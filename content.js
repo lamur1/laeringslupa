@@ -1551,6 +1551,13 @@
 
             cellCache.set(key, cell);
             overlayEl.appendChild(cell);
+            // Den grønne streken viser lærestoffvisning og hører til symbolene, ikke til mynten og
+            // videotallet. Er cella utvidet, slutter 100 % ved rammen rundt symbolene.
+            const strek = cell.querySelector('.cak-view-bar-wrap');
+            const ramme = cell.querySelector('.cak-cell-icons');
+            if (strek && ramme && (cfg.showFundingBadge || cfg.showVideoCount)) {
+              strek.style.width = (ramme.offsetLeft + ramme.offsetWidth) + 'px';
+            }
           }
         });
 

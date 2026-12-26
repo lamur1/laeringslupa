@@ -1,6 +1,6 @@
 # Endringslogg
 
-## 2026.12.25.1944 – PRØVEVERSJON (gren prove/videotilbakemeldinger)
+## 2026.12.26.0521 – PRØVEVERSJON (gren prove/videotilbakemeldinger)
 
 - **🎬 Vis antall videotilbakemeldinger** (av som standard): teller videoer lærere har spilt inn i kommentarfeltet i SpeedGrader. Elevers egne videoer, lyd og tekst teller ikke.
 - **Minst per elev i semesteret**: læreren setter tallet selv, per fag (`videoMinst`, bare minstetallet lagres). 🎬 står i en lys mynt i tittelfeltet, radene viser bare tallet, dempet når grensen er nådd.
